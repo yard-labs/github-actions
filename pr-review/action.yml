@@ -41,6 +41,12 @@ runs:
         rm -rf .review-skills/pr-review
         cp -R "$GITHUB_ACTION_PATH" .review-skills/pr-review
 
+    # When this run started, so the check at the end counts only a review it
+    # posted, not one from an earlier run on the same PR.
+    - id: started
+      shell: bash
+      run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
     - uses: anthropics/claude-code-action@v1
       with:
         github_token: ${{ inputs.github_token }}
@@ -54,9 +60,16 @@ runs:
         anthropic_service_account_id: ${{ inputs.anthropic_service_account_id }}
         anthropic_workspace_id: ${{ inputs.anthropic_workspace_id }}
 
-        # Read-only plus gh, which is what posting a review needs. No write
-        # tools: this reviews, it never edits the branch.
-        claude_args: '--model claude-sonnet-5-5 --allowedTools "Bash(gh:*),Read,Grep,Glob"'
+        # Read plus gh, and Write for the comment and review bodies. Without
+        # Write it could only pass a body inline, and a body quoting code reads
+        # as command substitution, so the post was refused and the run still
+        # passed. It still never edits the branch when the token is
+        # contents: read.
+        claude_args: '--model claude-sonnet-5-5 --allowedTools "Bash(gh:*),Read,Grep,Glob,Write"'
+
+        # Every tool call and refusal in the log. Without it a run that posts
+        # nothing shows only a count of refused calls, not which ones.
+        show_full_output: true
 
         prompt: |
           Read .review-skills/pr-review/SKILL.md and follow it exactly to
@@ -69,3 +82,23 @@ runs:
 
           This is an automated review. Say so once in the summary body, and
           not on individual comments.
+
+          Write each comment and the summary with the Write tool, then post
+          them from the file: `-F body=@<file>` for inline comments and
+          `--body-file <file>` for the review. Never pass a body inline.
+
+    # The action reports success whether or not a review went up, so a run
+    # that posted nothing would pass silently. Fail it instead.
+    - name: Check the review was posted
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github_token }}
+        PR: ${{ inputs.pr_number }}
+        STARTED: ${{ steps.started.outputs.at }}
+      run: |
+        count=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" --paginate \
+          --jq ".[] | select(.submitted_at >= \"$STARTED\") | .id" | wc -l)
+        if [ "$count" -eq 0 ]; then
+          echo "::error::No PR review was posted. The log above lists each tool call and any refused ones."
+          exit 1
+        fi

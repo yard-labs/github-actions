@@ -3,7 +3,7 @@ name: pr-review
 description: Review a pull request pragmatically. Focuses on high-signal feedback - bugs, security, design concerns, and unjustified complexity. Posts inline comments to GitHub.
 disable-model-invocation: true
 user-invocable: true
-allowed-tools: Read, Grep, Glob, Bash
+allowed-tools: Read, Grep, Glob, Bash, Write
 argument-hint: [pr-number-or-url] [optional: lenses like "simplification" or "refactoring"]
 ---
 
@@ -128,22 +128,36 @@ Each is a 🟡 SUGGESTION worded as "possible X", never a violation. A written r
 
 ## Posting Inline Comments
 
-For each issue, post an inline review comment on the specific line:
+Pass every comment and review body as a file, written with the Write tool, never inline. An inline body that quotes code (backticks, `$`, `${{ }}`) reads as command substitution, so the call is refused and nothing is posted. Keep each command a plain `gh` call, with no `$(...)` or `cat`.
 
-````bash
-gh api repos/{owner}/{repo}/pulls/{pr_number}/comments \
-  -f body='**🔴 BLOCKER**: Description here
+Look up the head commit once:
+
+```bash
+gh pr view $ARGUMENTS --json headRefOid -q .headRefOid
+```
+
+For each issue, write the comment to a file (say `comment.md`):
+
+````markdown
+**🔴 BLOCKER**: Description here
 
 ```suggestion
 suggested fix here
 ```
 
-**Why:** Explanation' \
+**Why:** Explanation
+````
+
+then post it as an inline review comment on the specific line, with the head commit pasted in:
+
+```bash
+gh api repos/{owner}/{repo}/pulls/{pr_number}/comments \
+  -F body=@comment.md \
   -f path='path/to/file.ts' \
-  -f commit_id="$(gh pr view $ARGUMENTS --json headRefOid -q .headRefOid)" \
+  -f commit_id='<head commit sha>' \
   -F line=42 \
   -F side='RIGHT'
-````
+```
 
 ## Severity Levels
 
@@ -179,15 +193,22 @@ After posting inline comments, submit the overall review.
 
 **If this review is automated** (not a manual human review), say so **once, here in the summary body** — e.g. a leading line like `🤖 Automated review — advisory; a human should still review and merge.` Do NOT repeat the caveat on every inline comment.
 
+Write the summary to a file (say `review.md`), then submit it with one of:
+
 ```bash
 # Only if NO blockers or warnings AND nothing flagged for human review (see above)
-gh pr review $ARGUMENTS --approve --body "LGTM! [optional brief note]"
+gh pr review $ARGUMENTS --approve --body-file review.md
 
 # No blockers or warnings, but human sign-off needed: same body, Overall "⚠️ HUMAN REVIEW NEEDED: <which and why>", no Required Changes
-gh pr review $ARGUMENTS --comment --body "..."
+gh pr review $ARGUMENTS --comment --body-file review.md
 
 # If blockers or warnings found
-gh pr review $ARGUMENTS --request-changes --body "$(cat <<'EOF'
+gh pr review $ARGUMENTS --request-changes --body-file review.md
+```
+
+With blockers or warnings, `review.md` reads:
+
+```markdown
 ## Review Summary
 
 **Overall**: ❌ Changes requested
@@ -211,8 +232,6 @@ gh pr review $ARGUMENTS --request-changes --body "$(cat <<'EOF'
 
 ### Coverage
 Light check ran. Rules checked: [governing CLAUDE.md / AGENTS.md / CODING_STANDARDS.md files, or "none govern this change"]. Plan: [linked plan, or "none"].
-EOF
-)"
 ```
 
 The approve and sign-off bodies carry the same three sections. Write "None" under Testing gaps and Residual risks when there is nothing to list; Coverage is always filled in.

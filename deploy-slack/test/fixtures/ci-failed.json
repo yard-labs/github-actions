@@ -1,0 +1,7 @@
+{"jobs":[
+ {"name":"resolve","conclusion":"success","html_url":"https://github.com/acme/app/actions/runs/1/job/30"},
+ {"name":"ci-web","conclusion":"failure","html_url":"https://github.com/acme/app/actions/runs/1/job/31"},
+ {"name":"build-web","conclusion":"skipped","html_url":"https://github.com/acme/app/actions/runs/1/job/32"},
+ {"name":"staging-web / deploy (host)","conclusion":"skipped","html_url":"https://github.com/acme/app/actions/runs/1/job/33"},
+ {"name":"staging-backend / deploy","conclusion":"skipped","html_url":"https://github.com/acme/app/actions/runs/1/job/34"}
+]}

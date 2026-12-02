@@ -1,0 +1,8 @@
+apps:
+  - match: '^{env}-web / deploy \((?<app>[^)]+)\)$'
+  - match: '^{env}-backend / '
+    name: backend
+  - match: '^{env}-infra / Apply \((?<app>[^,]+),'
+    prefix: 'infra: '
+aliases: { host: community, claim: rewards }
+preflight_jobs: '^(resolve|ci-|build-)'

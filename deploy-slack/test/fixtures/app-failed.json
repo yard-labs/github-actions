@@ -1,0 +1,9 @@
+{"jobs":[
+ {"name":"ci-web","conclusion":"success","html_url":"https://github.com/acme/app/actions/runs/1/job/20"},
+ {"name":"staging-web / setup","conclusion":"failure","html_url":"https://github.com/acme/app/actions/runs/1/job/21"},
+ {"name":"staging-web / deploy (host)","conclusion":"success","html_url":"https://github.com/acme/app/actions/runs/1/job/22"},
+ {"name":"staging-web / deploy (claim)","conclusion":"failure","html_url":"https://github.com/acme/app/actions/runs/1/job/23"},
+ {"name":"staging-backend / migrate","conclusion":"success","html_url":"https://github.com/acme/app/actions/runs/1/job/24"},
+ {"name":"staging-backend / deploy","conclusion":"success","html_url":"https://github.com/acme/app/actions/runs/1/job/25"},
+ {"name":"staging-infra / Apply (n8n, staging)","conclusion":"skipped","html_url":"https://github.com/acme/app/actions/runs/1/job/26"}
+]}

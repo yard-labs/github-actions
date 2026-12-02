@@ -27,17 +27,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # actionlint does not read composite action.yml files, so check the
-      # shape here, and that each action ships the skill its prompt reads.
+      # shape here, and that each review action ships the skill its prompt reads.
       - run: |
-          for dir in pr-overview pr-review; do
+          for dir in pr-overview pr-review deploy-slack; do
             yq -e '.name and .description and .runs.using == "composite"' "$dir/action.yml" > /dev/null \
               || { echo "::error file=$dir/action.yml::needs name, description and runs.using: composite"; exit 1; }
+          done
+          for dir in pr-overview pr-review; do
             grep -q "^name: $dir$" "$dir/SKILL.md" \
               || { echo "::error file=$dir/SKILL.md::frontmatter name must be $dir"; exit 1; }
             grep -q ".review-skills/$dir/SKILL.md" "$dir/action.yml" \
               || { echo "::error file=$dir/action.yml::prompt must read .review-skills/$dir/SKILL.md"; exit 1; }
           done
-          echo "Both actions are well formed."
+          echo "All actions are well formed."
 
   gitleaks:
     name: Secret scan
@@ -50,9 +52,12 @@ jobs:
       - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --no-banner --redact
 
   test:
-    name: Test versioning
+    name: Test
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - run: scripts/next-version.test.sh
+      # actionlint only shellchecks run: blocks, not the scripts they call.
+      - run: shellcheck deploy-slack/notify.sh deploy-slack/test/notify.test.sh
+      - run: deploy-slack/test/notify.test.sh

@@ -1,0 +1,4 @@
+{"jobs":[
+ {"name":"resolve","conclusion":"success","html_url":"https://github.com/acme/app/actions/runs/1/job/40"},
+ {"name":"ci-web","conclusion":"success","html_url":"https://github.com/acme/app/actions/runs/1/job/41"}
+]}

@@ -1,0 +1,52 @@
+name: Deploy to Slack
+description: Posts one Slack message per environment after a deploy, with each app's result, logs linked on a failure, and a link to the run.
+
+# Needs, in the calling job: permissions actions: read (to list this run's
+# jobs) and contents: read, and a checkout of the mapping file if you use one.
+# Make it a leaf job with `if: ${{ !cancelled() }}` that `needs` every deploy
+# job, so it runs after them and a failed post can never block a deploy.
+
+inputs:
+  environment:
+    description: Environment name, e.g. staging. Replaces {env} in the mapping file and titles the message.
+    required: true
+  sha:
+    description: The deployed commit.
+    default: ${{ github.sha }}
+  webhook_url:
+    description: Slack incoming webhook URL. When empty, the action writes a notice and posts nothing.
+    default: ''
+  approval_cta:
+    description: Text for a primary button linking to the run, shown only when every app succeeded (e.g. "Approve production"). Empty for none.
+    default: ''
+  config:
+    description: Path to the mapping file.
+    default: .github/deploy-slack.yml
+  warn_missing:
+    description: Warn when a mapping pattern matches no job, which usually means a job was renamed.
+    default: 'true'
+  dry_run:
+    description: Print the Slack payload instead of posting it.
+    default: 'false'
+  jobs_file:
+    description: Read the jobs from this saved API response instead of the API, for testing.
+    default: ''
+  github_token:
+    description: Token used to list this run's jobs and read the commit.
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: '"$GITHUB_ACTION_PATH/notify.sh"'
+      env:
+        DEPLOY_ENV: ${{ inputs.environment }}
+        SHA: ${{ inputs.sha }}
+        WEBHOOK_URL: ${{ inputs.webhook_url }}
+        APPROVAL_CTA: ${{ inputs.approval_cta }}
+        CONFIG: ${{ inputs.config }}
+        WARN_MISSING: ${{ inputs.warn_missing }}
+        DRY_RUN: ${{ inputs.dry_run }}
+        JOBS_FILE: ${{ inputs.jobs_file }}
+        GH_TOKEN: ${{ inputs.github_token }}

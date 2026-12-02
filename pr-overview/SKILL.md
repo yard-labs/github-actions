@@ -71,6 +71,6 @@ Head the whole thing with `# PR Overview`. On an automated run the invisible `<!
 - No file lists, file tables, or diff stats in the output. Files are read to understand the logic only.
 - Answer from what you read; write "not stated" instead of guessing.
 - Never print secret values: names and locations only.
-- Diagrams (component and pipeline flow) are mermaid, which renders in the posted PR comment (GitHub). In a terminal it shows as the fenced source instead, which is fine. Keep each diagram small enough to read at a glance.
+- Diagrams (component and pipeline flow) are mermaid, which renders in the posted PR comment (GitHub). In a terminal it shows as the fenced source instead, which is fine. Keep each diagram small enough to read at a glance. In a `flowchart`, wrap every node and edge label in double quotes: `api["[CHG] orders service"]`, `-->|"[NEW] webhook"|`. Unquoted, the brackets in `[NEW]` and `[CHG]` are mermaid syntax and GitHub shows a parse error instead of the diagram.
 - Read-only. Never merge, approve, push, or edit the branch.
 - Default output is to the terminal. When told this is an automated run, post it as **one** PR comment with `gh pr comment <n> --body-file <file>`; the automated-overview note is the blockquote under the `# PR Overview` heading (see Output), nowhere else.
